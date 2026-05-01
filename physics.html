@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Scientific Infinite Zoom</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #000; font-family: sans-serif; }
+        #label {
+            position: absolute; top: 20px; left: 20px; color: white;
+            font-size: 24px; letter-spacing: 2px; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="label">SCALE: MACROSCOPIC</div>
+    <!-- Load Three.js from CDN -->
+    <script type="module">
+        import * as THREE from 'https://cdn.skypack.dev/three@0.136.0';
+
+        // 1. Setup Scene
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        // 2. Create a "Tunnel" of Particles (Representing Matter)
+        const geometry = new THREE.BufferGeometry();
+        const vertices = [];
+        for (let i = 0; i < 10000; i++) {
+            vertices.push(
+                Math.random() * 600 - 300,
+                Math.random() * 600 - 300,
+                Math.random() * 1000 - 500
+            );
+        }
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+        const material = new THREE.PointsMaterial({ color: 0x00ffff, size: 0.5 });
+        const particles = new THREE.Points(geometry, material);
+        scene.add(particles);
+
+        // 3. Add a central "Atom" nucleus
+        const nucleusGeom = new THREE.SphereGeometry(1, 32, 32);
+        const nucleusMat = new THREE.MeshBasicMaterial({ color: 0xff0055, wireframe: true });
+        const nucleus = new THREE.Mesh(nucleusGeom, nucleusMat);
+        scene.add(nucleus);
+
+        camera.position.z = 100;
+
+        // 4. Animation Logic (The Zoom)
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Move camera forward (Infinite Zoom feel)
+            camera.position.z -= 0.5;
+
+            // Loop the particles to make it infinite
+            if (camera.position.z < -200) {
+                camera.position.z = 100;
+            }
+
+            // Rotate the "Atom"
+            nucleus.rotation.y += 0.01;
+            
+            // Dynamic Label Change based on Z-position
+            const label = document.getElementById('label');
+            if (camera.position.z > 50) label.innerText = "SCALE: CELLULAR";
+            else if (camera.position.z > 10) label.innerText = "SCALE: ATOMIC";
+            else label.innerText = "SCALE: QUANTUM";
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animate();
+    </script>
+</body>
+</html>
